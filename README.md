@@ -40,14 +40,14 @@ The CLI prints structured context to stdout. Pipe it into Claude or use it as in
 ### Skills (inside Claude Code)
 
 ```text
-/cc-reflect:reflect                          # reflect on this week
-/cc-reflect:reflect month                    # reflect on this month
-/cc-reflect:reflect last week                # reflect on last week
-/cc-reflect:reflect 3 days                   # reflect on last 3 days
-/cc-reflect:reflect week with git            # include git history
-/cc-reflect:reflect stats                    # stats only
+/reflect                          # reflect on this week
+/reflect month                    # reflect on this month
+/reflect last week                # reflect on last week
+/reflect 3 days                   # reflect on last 3 days
+/reflect week with git            # include git history
+/reflect stats                    # stats only
 
-/cc-reflect:summary                          # micro-summary of current session
+/summary                          # micro-summary of current session
 ```
 
 ## What Gets Extracted
