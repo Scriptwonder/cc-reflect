@@ -250,9 +250,9 @@ function formatStats(sessions, start, end) {
 
   const parts = ['\n## Quick Stats\n'];
   parts.push(`- **Period**: ${fmt(start)} \u2192 ${fmt(end)}`);
-  parts.push(`- Sessions: ${sessions.length}`);
-  parts.push(`- Total prompts: ${totalPrompts}`);
-  parts.push(`- Projects touched: ${Object.keys(projects).length}`);
+  parts.push(`- **Sessions**: ${sessions.length}`);
+  parts.push(`- **Total prompts**: ${totalPrompts}`);
+  parts.push(`- **Projects touched**: ${Object.keys(projects).length}`);
 
   const sorted = Object.entries(projects).sort((a, b) => b[1] - a[1]);
   parts.push(`- **By project**: ${sorted.slice(0, 8).map(([p, n]) => `${p} (${n})`).join(', ')}`);

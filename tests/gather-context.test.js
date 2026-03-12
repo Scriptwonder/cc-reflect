@@ -124,6 +124,6 @@ test('formatStats returns stats string', () => {
   }];
   const result = formatStats(sessions, new Date('2026-03-10'), new Date('2026-03-11'));
   assert.ok(result.includes('Quick Stats'));
-  assert.ok(result.includes('Sessions: 1'));
-  assert.ok(result.includes('Total prompts: 5'));
+  assert.ok(result.includes('**Sessions**: 1'));
+  assert.ok(result.includes('**Total prompts**: 5'));
 });
