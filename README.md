@@ -91,16 +91,6 @@ Claude Code deletes session logs after 30 days by default. Add this to `~/.claud
 
 Without this, monthly reflections will have incomplete data.
 
-## Migrating from the Python Version
-
-If you previously used the Python-based setup:
-
-1. Remove old slash commands: `rm ~/.claude/commands/reflect.md ~/.claude/commands/summary.md`
-2. Remove old scripts: `rm -rf ~/.claude-reflect/gather_context.py ~/.claude-reflect/hooks/session_end_hook.py`
-3. Install the plugin: `claude plugin add Scriptwonder/cc-reflect`
-
-Your existing logs in `~/.claude-reflect/logs/` are backward compatible — the plugin reads the same format.
-
 ## License
 
 MIT
