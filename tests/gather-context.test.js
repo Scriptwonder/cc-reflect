@@ -45,3 +45,46 @@ test('daysRange returns range of N days', () => {
   const diffDays = diffMs / (1000 * 60 * 60 * 24);
   assert.ok(diffDays >= 2.9 && diffDays <= 3.1);
 });
+
+// --- Task 3: JSONL parsing tests ---
+
+test('extractText handles plain string', () => {
+  assert.strictEqual(extractText('hello'), 'hello');
+});
+
+test('extractText handles content block array', () => {
+  const content = [
+    { type: 'text', text: 'first' },
+    { type: 'tool_use', name: 'Read' },
+    { type: 'text', text: 'second' }
+  ];
+  assert.strictEqual(extractText(content), 'first second');
+});
+
+test('extractText handles null/undefined', () => {
+  assert.strictEqual(extractText(null), '');
+  assert.strictEqual(extractText(undefined), '');
+});
+
+test('decodeProject converts leading dash to /', () => {
+  assert.strictEqual(decodeProject('-Users-bob-projects-myapp'), '/Users/bob/projects/myapp');
+});
+
+test('decodeProject handles non-leading dash', () => {
+  assert.strictEqual(decodeProject('Users-bob'), 'Users/bob');
+});
+
+const testFixturePath = path.join(__dirname, 'fixtures', 'test-session.jsonl');
+
+test('parseSession extracts data from JSONL', () => {
+  const result = parseSession(testFixturePath);
+  assert.ok(result);
+  assert.strictEqual(result.msgCount, 2);
+  assert.deepStrictEqual(result.toolsUsed, ['Read']);
+  assert.strictEqual(result.gitBranch, 'main');
+  assert.ok(result.userMessages[0].includes('fix the bug'));
+});
+
+test('parseSession returns null for nonexistent file', () => {
+  assert.strictEqual(parseSession('/nonexistent/file.jsonl'), null);
+});
