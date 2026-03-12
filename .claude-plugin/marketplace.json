@@ -1,0 +1,26 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "scriptwonder-plugins",
+  "owner": {
+    "name": "Scriptwonder"
+  },
+  "metadata": {
+    "description": "Claude Code plugins by Scriptwonder"
+  },
+  "plugins": [
+    {
+      "name": "cc-reflect",
+      "source": "./",
+      "description": "Weekly/monthly reflections from your Claude Code session history",
+      "version": "1.0.0",
+      "author": {
+        "name": "Scriptwonder"
+      },
+      "homepage": "https://github.com/Scriptwonder/cc-reflect",
+      "repository": "https://github.com/Scriptwonder/cc-reflect",
+      "license": "MIT",
+      "category": "productivity",
+      "tags": ["reflection", "summary", "session-history", "productivity"]
+    }
+  ]
+}

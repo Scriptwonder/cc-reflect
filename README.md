@@ -7,7 +7,15 @@ No API key needed. Claude Code *is* the LLM.
 ## Install
 
 ```bash
-claude plugin add Scriptwonder/cc-reflect
+/plugin marketplace add Scriptwonder/cc-reflect
+/plugin install cc-reflect@scriptwonder-plugins
+```
+
+Or from the terminal:
+
+```bash
+claude plugin marketplace add Scriptwonder/cc-reflect
+claude plugin install cc-reflect@scriptwonder-plugins
 ```
 
 That's it. The SessionEnd hook installs automatically with the plugin.
