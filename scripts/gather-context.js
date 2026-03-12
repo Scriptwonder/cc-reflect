@@ -121,8 +121,153 @@ function parseSession(filepath) {
   };
 }
 
+// --- Collection and output functions ---
+
+function collectSessions(start, end, projectsDir = PROJECTS_DIR) {
+  const sessions = [];
+  if (!fs.existsSync(projectsDir)) return sessions;
+  for (const entry of fs.readdirSync(projectsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const pdir = path.join(projectsDir, entry.name);
+    for (const file of fs.readdirSync(pdir)) {
+      if (!file.endsWith('.jsonl')) continue;
+      const s = parseSession(path.join(pdir, file));
+      if (s && s.lastTs >= start && s.firstTs <= end) {
+        sessions.push(s);
+      }
+    }
+  }
+  sessions.sort((a, b) => a.firstTs - b.firstTs);
+  return sessions;
+}
+
+function collectMicroLogs(start, end) {
+  const entries = [];
+  const dirs = [MICRO_LOG_DIR, LEGACY_LOG_DIR];
+  for (const dir of dirs) {
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir).sort()) {
+      if (!file.endsWith('.jsonl')) continue;
+      let data;
+      try { data = fs.readFileSync(path.join(dir, file), 'utf-8'); }
+      catch { continue; }
+      for (const line of data.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const e = JSON.parse(trimmed);
+          const ts = new Date(e.timestamp);
+          if (!isNaN(ts) && ts >= start && ts <= end) entries.push(e);
+        } catch { continue; }
+      }
+    }
+  }
+  return entries;
+}
+
+function collectGitLogs(sessionProjects, start, end) {
+  const seen = new Set();
+  const logs = [];
+  for (const proj of sessionProjects) {
+    const p = path.resolve(proj);
+    if (seen.has(p)) continue;
+    if (!fs.existsSync(path.join(p, '.git'))) continue;
+    seen.add(p);
+    try {
+      const since = start.toISOString().split('T')[0];
+      const until = end.toISOString().split('T')[0];
+      const result = execSync(
+        `git log --since="${since}" --until="${until}" --format="%h | %ai | %s" --all`,
+        { cwd: p, timeout: 10000, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
+      ).trim();
+      if (result) logs.push(`### ${path.basename(p)}\n${result}`);
+    } catch { /* skip */ }
+  }
+  return logs.join('\n\n');
+}
+
+function buildContext(sessions, microLogs, gitLog, start, end) {
+  const parts = [];
+  const dr = `${fmt(start)} to ${fmt(end)}`;
+  parts.push(`# Activity Log: ${dr}`);
+  parts.push(`Total sessions: ${sessions.length}\n`);
+
+  if (microLogs.length > 0) {
+    parts.push('## Pre-generated Session Summaries\n');
+    for (const e of microLogs) {
+      const ts = (e.timestamp || '?').slice(0, 16);
+      const proj = e.project || '?';
+      const summary = e.summary || '';
+      parts.push(`- [${ts}] **${proj}**: ${summary}`);
+    }
+    parts.push('');
+  }
+
+  parts.push('## Session Details\n');
+  let total = 0;
+  for (const s of sessions) {
+    const branch = s.gitBranch ? ` (branch: ${s.gitBranch})` : '';
+    const tools = s.toolsUsed.slice(0, 8).join(', ') || 'none';
+    const t0 = fmtTime(s.firstTs);
+    const t1 = s.lastTs.toISOString().slice(11, 16);
+    parts.push(`### ${s.project}${branch}`);
+    parts.push(`Time: ${t0}\u2013${t1} | Prompts: ${s.msgCount} | Tools: ${tools}\n`);
+
+    let budget = MAX_SESSION_CHARS;
+    for (const msg of s.userMessages) {
+      if (budget <= 0) { parts.push('  *(truncated)*'); break; }
+      const trimmed = msg.slice(0, budget);
+      parts.push(`- ${trimmed}`);
+      budget -= trimmed.length;
+    }
+    parts.push('');
+
+    total += s.userMessages.slice(0, 10).reduce((sum, m) => sum + m.length, 0);
+    if (total > 80000) {
+      parts.push('*(remaining sessions truncated for context budget)*');
+      break;
+    }
+  }
+
+  if (gitLog) parts.push(`## Git Commits\n\n${gitLog}`);
+  return parts.join('\n');
+}
+
+function fmt(d) { return d.toISOString().split('T')[0]; }
+function fmtTime(d) { return d.toISOString().slice(0, 16).replace('T', ' '); }
+
+function formatStats(sessions, start, end) {
+  const projects = {};
+  let totalPrompts = 0;
+  const allTools = new Set();
+
+  for (const s of sessions) {
+    const proj = s.project.includes('/') ? s.project.split('/').pop() : s.project;
+    projects[proj] = (projects[proj] || 0) + s.msgCount;
+    totalPrompts += s.msgCount;
+    s.toolsUsed.forEach(t => allTools.add(t));
+  }
+
+  const parts = ['\n## Quick Stats\n'];
+  parts.push(`- **Period**: ${fmt(start)} \u2192 ${fmt(end)}`);
+  parts.push(`- Sessions: ${sessions.length}`);
+  parts.push(`- Total prompts: ${totalPrompts}`);
+  parts.push(`- Projects touched: ${Object.keys(projects).length}`);
+
+  const sorted = Object.entries(projects).sort((a, b) => b[1] - a[1]);
+  parts.push(`- **By project**: ${sorted.slice(0, 8).map(([p, n]) => `${p} (${n})`).join(', ')}`);
+
+  if (allTools.size > 0) {
+    parts.push(`- **Tools used**: ${[...allTools].sort().slice(0, 12).join(', ')}`);
+  }
+
+  return parts.join('\n');
+}
+
 module.exports = {
   weekRange, monthRange, daysRange,
   extractText, decodeProject, parseSession,
+  collectSessions, collectMicroLogs, collectGitLogs,
+  buildContext, formatStats,
   CLAUDE_DIR, PROJECTS_DIR, MICRO_LOG_DIR, CC_REFLECT_DIR,
 };

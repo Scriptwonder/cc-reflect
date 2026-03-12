@@ -88,3 +88,42 @@ test('parseSession extracts data from JSONL', () => {
 test('parseSession returns null for nonexistent file', () => {
   assert.strictEqual(parseSession('/nonexistent/file.jsonl'), null);
 });
+
+// --- Task 4: Collection and output tests ---
+
+test('collectSessions returns empty array if projects dir missing', () => {
+  const result = collectSessions(new Date('2026-01-01'), new Date('2026-12-31'), '/nonexistent');
+  assert.deepStrictEqual(result, []);
+});
+
+test('collectMicroLogs returns empty array if log dirs missing', () => {
+  const result = collectMicroLogs(new Date('2099-01-01'), new Date('2099-12-31'));
+  assert.deepStrictEqual(result, []);
+});
+
+test('collectGitLogs returns empty string for non-git dirs', () => {
+  const result = collectGitLogs(['/nonexistent/path'], new Date('2026-01-01'), new Date('2026-12-31'));
+  assert.strictEqual(result, '');
+});
+
+test('buildContext produces markdown with session details', () => {
+  const sessions = [{
+    sessionId: 'abc', project: '/Users/test/proj', firstTs: new Date('2026-03-10T10:00:00Z'),
+    lastTs: new Date('2026-03-10T11:00:00Z'), userMessages: ['wrote some code'],
+    toolsUsed: ['Read', 'Write'], gitBranch: 'main', msgCount: 1,
+  }];
+  const result = buildContext(sessions, [], '', new Date('2026-03-10'), new Date('2026-03-10'));
+  assert.ok(result.includes('# Activity Log'));
+  assert.ok(result.includes('Total sessions: 1'));
+  assert.ok(result.includes('wrote some code'));
+});
+
+test('formatStats returns stats string', () => {
+  const sessions = [{
+    project: '/Users/test/proj', toolsUsed: ['Read'], msgCount: 5,
+  }];
+  const result = formatStats(sessions, new Date('2026-03-10'), new Date('2026-03-11'));
+  assert.ok(result.includes('Quick Stats'));
+  assert.ok(result.includes('Sessions: 1'));
+  assert.ok(result.includes('Total prompts: 5'));
+});
