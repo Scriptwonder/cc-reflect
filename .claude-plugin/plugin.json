@@ -1,0 +1,11 @@
+{
+  "name": "cc-reflect",
+  "description": "Weekly/monthly reflections from your Claude Code session history",
+  "version": "1.0.0",
+  "author": {
+    "name": "Scriptwonder"
+  },
+  "repository": "https://github.com/Scriptwonder/cc-reflect",
+  "license": "MIT",
+  "keywords": ["reflection", "summary", "productivity", "session-history"]
+}
