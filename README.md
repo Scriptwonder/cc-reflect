@@ -52,7 +52,7 @@ From each Claude Code session JSONL file (`~/.claude/projects/`):
 - **Timestamps** — when each session started and how long it ran
 - **Project directory** — which project each session belonged to
 
-Also reads micro-summaries from `~/.claude-reflect/logs/` if they exist (higher-signal than raw log parsing).
+Also reads micro-summaries from `~/.cc-reflect/logs/` if they exist (higher-signal than raw log parsing).
 
 ## What You Get
 
@@ -69,7 +69,7 @@ An 8-section reflection:
 
 ## SessionEnd Hook (Auto Micro-Summaries)
 
-When the plugin is installed, a `SessionEnd` hook is registered automatically. After every Claude Code session it generates a short micro-summary and appends it to `~/.claude-reflect/logs/YYYY-MM-DD.jsonl`.
+When the plugin is installed, a `SessionEnd` hook is registered automatically. After every Claude Code session it generates a short micro-summary and appends it to `~/.cc-reflect/logs/YYYY-MM-DD.jsonl`.
 
 These pre-digested summaries carry higher signal than raw log parsing and make reflections significantly better. No manual action required — it just runs in the background.
 

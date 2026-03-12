@@ -2,10 +2,28 @@
   "name": "cc-reflect",
   "version": "1.0.0",
   "description": "Weekly/monthly reflections from your Claude Code session history",
-  "bin": { "cc-reflect": "./bin/cc-reflect.js" },
-  "files": [".claude-plugin", "skills", "hooks", "scripts", "bin", "README.md", "LICENSE"],
+  "bin": {
+    "cc-reflect": "bin/cc-reflect.js"
+  },
+  "files": [
+    ".claude-plugin",
+    "skills",
+    "hooks",
+    "scripts",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
   "author": "Scriptwonder",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/Scriptwonder/cc-reflect" },
-  "keywords": ["claude-code", "plugin", "reflection", "productivity"]
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Scriptwonder/cc-reflect.git"
+  },
+  "keywords": [
+    "claude-code",
+    "plugin",
+    "reflection",
+    "productivity"
+  ]
 }
