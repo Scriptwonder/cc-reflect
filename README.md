@@ -1,116 +1,87 @@
-# claude-reflect
+# cc-reflect
 
-**`/reflect` — a Claude Code slash command that generates weekly/monthly reflections from your session history.**
+Weekly/monthly reflections from your Claude Code session history.
 
 No API key needed. Claude Code *is* the LLM.
 
-## How It Works
-
-```
-  ~/.claude/projects/*.jsonl     ~/.claude-reflect/logs/     git log
-  (Claude Code session logs)     (auto micro-summaries)      (optional)
-           │                              │                      │
-           └──────────────┬───────────────┘──────────────────────┘
-                          │
-               gather_context.py
-               (parse, filter by date, extract signals)
-                          │
-                    stdout: structured context
-                          │
-               /reflect command in Claude Code
-               (CC reads context → generates reflection)
-                          │
-               ~/.claude-reflect/outputs/reflection_*.md
-```
-
-## Quick Start
+## Install
 
 ```bash
-# 1. Clone and install
-git clone <repo> ~/claude-reflect
-cd ~/claude-reflect
-bash setup.sh
-
-# 2. Use it in Claude Code
-/reflect                    # this week
-/reflect last week          # last week
-/reflect month              # this month
-/reflect last month         # previous month
-/reflect 3 days             # last 3 days
-/reflect week with git      # include git commit history
-/reflect stats              # quick stats only (no reflection)
+claude plugin add Scriptwonder/cc-reflect
 ```
 
-That's it. No API key, no config, no dependencies beyond Python 3.
+That's it. The SessionEnd hook installs automatically with the plugin.
+
+## Usage
+
+### CLI
+
+```bash
+npx cc-reflect --week                        # this week (default)
+npx cc-reflect --month                       # this month
+npx cc-reflect --days 5                      # last 5 days
+npx cc-reflect --week --ago 1                # last week
+npx cc-reflect --month --ago 1              # last month
+npx cc-reflect --from 2026-03-01 --to 2026-03-11  # date range
+npx cc-reflect --week --include-git          # include git commit history
+npx cc-reflect --week --stats-only           # quick stats, no reflection
+```
+
+The CLI prints structured context to stdout. Pipe it into Claude or use it as input to the skills below.
+
+### Skills (inside Claude Code)
+
+```text
+/cc-reflect:reflect                          # reflect on this week
+/cc-reflect:reflect month                    # reflect on this month
+/cc-reflect:reflect last week                # reflect on last week
+/cc-reflect:reflect 3 days                   # reflect on last 3 days
+/cc-reflect:reflect week with git            # include git history
+/cc-reflect:reflect stats                    # stats only
+
+/cc-reflect:summary                          # micro-summary of current session
+```
 
 ## What Gets Extracted
 
-From each Claude Code session JSONL file:
-- **Your prompts** (what you asked — the actual intent)
-- **Tools used** (Read, Write, Bash, etc.)
-- **Git branch** at time of session
-- **Timestamps** (when, how long)
-- **Project directory** (which project)
+From each Claude Code session JSONL file (`~/.claude/projects/`):
 
-The `/reflect` command tells Claude Code to run `gather_context.py`, which
-parses all this into structured markdown, then CC generates the reflection
-directly — no round-trip to the API.
+- **Your prompts** — what you actually asked (the intent)
+- **Tools used** — Read, Write, Bash, Edit, etc.
+- **Git branch** — which branch was active at session time
+- **Timestamps** — when each session started and how long it ran
+- **Project directory** — which project each session belonged to
+
+Also reads micro-summaries from `~/.claude-reflect/logs/` if they exist (higher-signal than raw log parsing).
 
 ## What You Get
 
-The reflection output includes:
-1. **Summary** — 3-5 sentence overview of the period
-2. **Key Accomplishments** — what was built/solved
-3. **Research & Exploration** — topics and rabbit holes
-4. **Tools & Patterns** — workflows and techniques
-5. **Decisions Made** — choices and rationale
-6. **Open Threads** — unfinished work, follow-ups
-7. **Time Allocation** — which projects got attention
+An 8-section reflection:
+
+1. **Summary** — 3–5 sentence overview of the period
+2. **Key Accomplishments** — what was built or solved
+3. **Research & Exploration** — topics investigated and rabbit holes entered
+4. **Tools & Patterns** — workflows and techniques that emerged
+5. **Decisions Made** — choices and rationale captured
+6. **Open Threads** — unfinished work and follow-ups
+7. **Time Allocation** — which projects received attention
 8. **One-liner** — for standups or advisor updates
 
-## Components
+## SessionEnd Hook (Auto Micro-Summaries)
 
-### `commands/reflect.md` → `/reflect`
-The slash command. Runs the gather script, interprets your arguments
-(week, month, days, date range), and generates the reflection.
+When the plugin is installed, a `SessionEnd` hook is registered automatically. After every Claude Code session it generates a short micro-summary and appends it to `~/.claude-reflect/logs/YYYY-MM-DD.jsonl`.
 
-### `commands/summary.md` → `/summary`
-In-session command. Generates a micro-summary of your *current* session
-and appends it to the log. Use for particularly important sessions.
+These pre-digested summaries carry higher signal than raw log parsing and make reflections significantly better. No manual action required — it just runs in the background.
 
-### `gather_context.py`
-The data layer. Parses `~/.claude/projects/` JSONL files, filters by
-date range, extracts key signals, outputs structured markdown to stdout.
-Can also run standalone:
+If you need to add it manually, the hook command is:
+
 ```bash
-python3 ~/.claude-reflect/gather_context.py --week --stats-only
-python3 ~/.claude-reflect/gather_context.py --days 5
-python3 ~/.claude-reflect/gather_context.py --from 2026-03-01 --to 2026-03-11
-```
-
-### `hooks/session_end_hook.py`
-Optional but recommended. A `SessionEnd` hook that auto-logs a micro-summary
-after every Claude Code session. These pre-digested summaries are higher
-signal than raw log parsing. Add to `~/.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "SessionEnd": [{
-      "matcher": "",
-      "hooks": [{
-        "type": "command",
-        "command": "python3 ~/.claude-reflect/hooks/session_end_hook.py"
-      }]
-    }]
-  }
-}
+node ~/.claude/plugins/cc-reflect/hooks/session-end.js
 ```
 
 ## Important: Extend Log Retention
 
-Claude Code deletes session logs after 30 days by default. Add this to
-`~/.claude/settings.json` to keep them:
+Claude Code deletes session logs after 30 days by default. Add this to `~/.claude/settings.json` to keep them indefinitely:
 
 ```json
 {
@@ -118,24 +89,17 @@ Claude Code deletes session logs after 30 days by default. Add this to
 }
 ```
 
-Without this, monthly reflections will have missing data.
+Without this, monthly reflections will have incomplete data.
 
-## File Layout
+## Migrating from the Python Version
 
-```
-~/.claude-reflect/
-├── gather_context.py          # data parser (installed by setup.sh)
-├── hooks/
-│   └── session_end_hook.py    # SessionEnd auto-logger
-├── logs/
-│   └── 2026-03-11.jsonl       # auto-generated micro-summaries
-└── outputs/
-    └── reflection_20260309_20260315.md  # generated reflections
+If you previously used the Python-based setup:
 
-~/.claude/commands/
-├── reflect.md                 # /reflect slash command
-└── summary.md                 # /summary slash command
-```
+1. Remove old slash commands: `rm ~/.claude/commands/reflect.md ~/.claude/commands/summary.md`
+2. Remove old scripts: `rm -rf ~/.claude-reflect/gather_context.py ~/.claude-reflect/hooks/session_end_hook.py`
+3. Install the plugin: `claude plugin add Scriptwonder/cc-reflect`
+
+Your existing logs in `~/.claude-reflect/logs/` are backward compatible — the plugin reads the same format.
 
 ## License
 
